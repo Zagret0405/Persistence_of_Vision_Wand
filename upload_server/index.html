@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>POV Image Uploader</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    :root {
+      --bg-gradient: radial-gradient(circle at top, #1e293b 0, #020617 55%, #000 100%);
+      --card-bg: rgba(15, 23, 42, 0.92);
+      --card-border: rgba(148, 163, 184, 0.2);
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.18);
+      --accent-strong: #0ea5e9;
+      --text-main: #e5e7eb;
+      --text-subtle: #9ca3af;
+      --danger: #f97373;
+      --success: #4ade80;
+      --radius-xl: 18px;
+      --radius-lg: 10px;
+      --shadow-soft: 0 18px 40px rgba(15, 23, 42, 0.6);
+      --transition-fast: 150ms ease-out;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+        "Segoe UI", sans-serif;
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 900px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+      gap: 22px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 800px) {
+      .shell {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 24px;
+      border: 1px solid var(--card-border);
+      box-shadow: var(--shadow-soft);
+      padding: 24px 24px 22px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: -80px;
+      opacity: 0.18;
+      background: radial-gradient(circle at top left, #22c1c3 0, transparent 45%),
+                  radial-gradient(circle at bottom right, #6366f1 0, transparent 45%);
+      pointer-events: none;
+      mix-blend-mode: screen;
+    }
+
+    .card-inner {
+      position: relative;
+      z-index: 1;
+    }
+
+    h1 {
+      font-size: 22px;
+      letter-spacing: 0.02em;
+      margin: 0 0 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    h1 span.badge {
+      font-size: 11px;
+      padding: 3px 7px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      color: var(--text-subtle);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--text-subtle);
+      margin-bottom: 18px;
+    }
+
+    .upload-area {
+      border-radius: var(--radius-xl);
+      border: 1px dashed rgba(148, 163, 184, 0.5);
+      background: rgba(15, 23, 42, 0.8);
+      padding: 18px 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: stretch;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color var(--transition-fast),
+                  background var(--transition-fast),
+                  transform var(--transition-fast),
+                  box-shadow var(--transition-fast);
+    }
+
+    .upload-area:hover {
+      border-color: var(--accent);
+      background: rgba(15, 23, 42, 0.98);
+      transform: translateY(-1px);
+      box-shadow: 0 16px 30px rgba(8, 47, 73, 0.7);
+    }
+
+    .upload-area.dragover {
+      border-color: var(--accent-strong);
+      background: rgba(8, 47, 73, 0.9);
+      box-shadow: 0 18px 40px rgba(8, 47, 73, 0.95);
+    }
+
+    .upload-top-line {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .chip {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.6);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: #e0f2fe;
+    }
+
+    .upload-subtext {
+      font-size: 12px;
+      color: var(--text-subtle);
+    }
+
+    .upload-actions {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border-radius: 999px;
+      border: none;
+      font-size: 13px;
+      padding: 8px 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background var(--transition-fast),
+                  transform var(--transition-fast),
+                  box-shadow var(--transition-fast),
+                  opacity var(--transition-fast);
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+      color: #0b1120;
+      font-weight: 550;
+      box-shadow: 0 10px 25px rgba(56, 189, 248, 0.45);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 16px 35px rgba(56, 189, 248, 0.7);
+    }
+
+    .btn-ghost {
+      background: rgba(15, 23, 42, 0.5);
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      color: var(--text-subtle);
+    }
+
+    .btn-ghost:hover {
+      background: rgba(15, 23, 42, 0.9);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      transform: none;
+      box-shadow: none;
+      cursor: default;
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 14px;
+      font-size: 11px;
+      color: var(--text-subtle);
+    }
+
+    .meta-row span.label {
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      font-size: 10px;
+    }
+
+    .pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      background: rgba(15, 23, 42, 0.8);
+    }
+
+    .progress {
+      margin-top: 14px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.8);
+      overflow: hidden;
+      border: 1px solid rgba(30, 64, 175, 0.7);
+      display: none;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, #22c55e, #a3e635, #22c55e);
+      background-size: 200% 100%;
+      animation: progressShift 1.1s linear infinite;
+      transition: width 120ms ease-out;
+    }
+
+    @keyframes progressShift {
+      0% { background-position: 0 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    .status {
+      margin-top: 8px;
+      font-size: 12px;
+      min-height: 18px;
+    }
+
+    .status span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+
+    .status .ok {
+      color: var(--success);
+      border-color: rgba(74, 222, 128, 0.35);
+      background: rgba(22, 163, 74, 0.08);
+    }
+
+    .status .err {
+      color: var(--danger);
+      border-color: rgba(248, 113, 113, 0.4);
+      background: rgba(127, 29, 29, 0.18);
+    }
+
+    .status .info {
+      color: var(--accent);
+      border-color: rgba(56, 189, 248, 0.45);
+      background: rgba(15, 23, 42, 0.8);
+    }
+
+    .info-panel {
+      border-radius: 22px;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(15, 23, 42, 0.88));
+      padding: 18px 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .info-title {
+      font-size: 14px;
+      font-weight: 550;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .info-title span.dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.9);
+    }
+
+    .info-list {
+      font-size: 12px;
+      color: var(--text-subtle);
+      list-style: none;
+      padding-left: 0;
+      margin: 0;
+    }
+
+    .info-list li {
+      padding-left: 16px;
+      position: relative;
+      margin-bottom: 5px;
+    }
+
+    .info-list li::before {
+      content: "•";
+      position: absolute;
+      left: 2px;
+      top: 0;
+      color: rgba(94, 234, 212, 0.9);
+    }
+
+    .preview-card {
+      border-radius: 20px;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      background: radial-gradient(circle at top left, rgba(14, 165, 233, 0.25), transparent 55%),
+                  radial-gradient(circle at bottom right, rgba(244, 114, 182, 0.16), transparent 55%),
+                  rgba(15, 23, 42, 0.96);
+      padding: 16px 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .preview-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .preview-header h2 {
+      margin: 0;
+      font-size: 14px;
+    }
+
+    .preview-header span {
+      font-size: 11px;
+      color: var(--text-subtle);
+    }
+
+    .preview-img-wrapper {
+      border-radius: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      background: radial-gradient(circle at top, rgba(15, 23, 42, 0.4), rgba(15, 23, 42, 0.9));
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 140px;
+    }
+
+    .preview-img-wrapper.empty {
+      font-size: 12px;
+      color: var(--text-subtle);
+    }
+
+    #previewImg {
+      max-width: 100%;
+      max-height: 220px;
+      border-radius: 10px;
+      display: none;
+    }
+
+    .file-meta {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-subtle);
+    }
+
+    .file-meta-item {
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      padding: 3px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .file-meta-label {
+      text-transform: uppercase;
+      letter-spacing: 0.11em;
+      font-size: 9px;
+    }
+
+    .file-meta-value {
+      font-size: 11px;
+      color: #e5e7eb;
+    }
+
+    #fileInput {
+      display: none;
+    }
+
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- Left: upload area -->
+    <div class="card">
+      <div class="card-inner">
+        <h1>
+          POV Image Uploader
+          <span class="badge">for RP2040 / APA102</span>
+        </h1>
+        <p class="subtitle">
+          Select or drag an image. The backend will convert it into a column-scanned RGB buffer for your LED POV wand.
+        </p>
+
+        <form id="uploadForm" action="/upload" method="post" enctype="multipart/form-data">
+          <label class="upload-area" id="dropZone">
+            <div class="upload-top-line">
+              <span class="chip">Step 1</span>
+              <span>Drag and drop an image here, or choose a file from your computer.</span>
+            </div>
+            <div class="upload-subtext">
+              Supports common formats: PNG / JPG / GIF. Your script can rescale, quantize and convert the pixels.
+            </div>
+            <div class="upload-actions">
+              <button type="button" class="btn btn-primary" id="selectButton">
+                Choose Image
+              </button>
+              <button type="submit" class="btn btn-ghost" id="uploadButton" disabled>
+                Upload to /upload
+              </button>
+              <!-- NEW: clear selection button -->
+              <button type="button" class="btn btn-ghost" id="clearButton" disabled>
+                Clear
+              </button>
+            </div>
+            <div class="meta-row">
+              <span class="label">File</span>
+              <span class="pill" id="filenameLabel">No file selected</span>
+            </div>
+          </label>
+
+          <input id="fileInput" type="file" name="image" accept="image/*">
+
+          <div class="progress" id="progressBox">
+            <div class="progress-bar" id="progressBar"></div>
+          </div>
+          <div class="status" id="status"></div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Right: preview and info -->
+    <div class="card">
+      <div class="card-inner" style="display: flex; flex-direction: column; gap: 14px;">
+        <div class="preview-card">
+          <div class="preview-header">
+            <h2>Preview & Details</h2>
+            <span>Check the image before conversion</span>
+          </div>
+          <div class="preview-img-wrapper" id="previewWrapper">
+            <span id="previewPlaceholder">No image selected</span>
+            <img id="previewImg" alt="Preview">
+          </div>
+          <div class="file-meta">
+            <div class="file-meta-item">
+              <span class="file-meta-label">Name</span>
+              <span class="file-meta-value" id="metaName">-</span>
+            </div>
+            <div class="file-meta-item">
+              <span class="file-meta-label">Size</span>
+              <span class="file-meta-value" id="metaSize">-</span>
+            </div>
+            <div class="file-meta-item">
+              <span class="file-meta-label">Type</span>
+              <span class="file-meta-value" id="metaType">-</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="info-panel">
+          <div class="info-title">
+            <span class="dot"></span>
+            Suggested processing pipeline (on your PC)
+          </div>
+          <ul class="info-list">
+            <li>After upload, your backend script resizes the image to <code>72 × N</code> pixels and converts it to a column-first RGB buffer.</li>
+            <li>Then the processed binary stream is sent to the Pico / Pico W via USB or Wi-Fi and stored in Flash.</li>
+            <li>During POV rendering, the firmware reads column data from Flash/RAM and maps each column to APA102 LED frames.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById('fileInput');
+    const selectButton = document.getElementById('selectButton');
+    const uploadButton = document.getElementById('uploadButton');
+    const clearButton = document.getElementById('clearButton');
+    const form = document.getElementById('uploadForm');
+    const statusEl = document.getElementById('status');
+    const filenameLabel = document.getElementById('filenameLabel');
+    const progressBox = document.getElementById('progressBox');
+    const progressBar = document.getElementById('progressBar');
+    const dropZone = document.getElementById('dropZone');
+
+    const previewImg = document.getElementById('previewImg');
+    const previewWrapper = document.getElementById('previewWrapper');
+    const previewPlaceholder = document.getElementById('previewPlaceholder');
+
+    const metaName = document.getElementById('metaName');
+    const metaSize = document.getElementById('metaSize');
+    const metaType = document.getElementById('metaType');
+
+    function humanFileSize(bytes) {
+      if (!bytes && bytes !== 0) return "-";
+      const thresh = 1024;
+      if (Math.abs(bytes) < thresh) {
+        return bytes + ' B';
+      }
+      const units = ['KB','MB','GB','TB'];
+      let u = -1;
+      do {
+        bytes /= thresh;
+        ++u;
+      } while (Math.abs(bytes) >= thresh && u < units.length - 1);
+      return bytes.toFixed(1)+' '+units[u];
+    }
+
+    function setStatus(type, text) {
+      statusEl.innerHTML = '';
+      if (!text) return;
+      const span = document.createElement('span');
+      span.classList.add(type);
+      span.textContent = text;
+      statusEl.appendChild(span);
+    }
+
+    function updatePreview(file) {
+      if (!file) {
+        previewImg.style.display = 'none';
+        previewPlaceholder.style.display = 'block';
+        previewWrapper.classList.add('empty');
+        metaName.textContent = '-';
+        metaSize.textContent = '-';
+        metaType.textContent = '-';
+        filenameLabel.textContent = 'No file selected';
+        uploadButton.disabled = true;
+        clearButton.disabled = true;
+        return;
+      }
+
+      filenameLabel.textContent = file.name;
+      metaName.textContent = file.name;
+      metaSize.textContent = humanFileSize(file.size);
+      metaType.textContent = file.type || 'unknown';
+
+      const reader = new FileReader();
+      reader.onload = e => {
+        previewImg.src = e.target.result;
+        previewImg.style.display = 'block';
+        previewPlaceholder.style.display = 'none';
+        previewWrapper.classList.remove('empty');
+      };
+      reader.readAsDataURL(file);
+
+      uploadButton.disabled = false;
+      clearButton.disabled = false;
+      setStatus('info', 'Ready. Click “Upload to /upload” to send the file to your backend.');
+    }
+
+    selectButton.addEventListener('click', () => {
+      fileInput.click();
+    });
+
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files[0];
+      updatePreview(file);
+    });
+
+    // Drag & drop support
+    ['dragenter', 'dragover'].forEach(evt => {
+      dropZone.addEventListener(evt, e => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropZone.classList.add('dragover');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach(evt => {
+      dropZone.addEventListener(evt, e => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropZone.classList.remove('dragover');
+      });
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+      const files = e.dataTransfer.files;
+      if (files && files[0]) {
+        fileInput.files = files;
+        updatePreview(files[0]);
+      }
+    });
+
+    // NEW: clear selection
+    clearButton.addEventListener('click', () => {
+      fileInput.value = '';
+      updatePreview(null);
+      setStatus('info', 'Image selection cleared.');
+    });
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const file = fileInput.files[0];
+      if (!file) {
+        setStatus('err', 'Please choose an image first.');
+        return;
+      }
+
+      uploadButton.disabled = true;
+      selectButton.disabled = true;
+      clearButton.disabled = true;
+      progressBox.style.display = 'block';
+      progressBar.style.width = '0%';
+      setStatus('info', 'Uploading… make sure your backend is listening on /upload.');
+
+      const formData = new FormData();
+      formData.append('image', file);
+
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', form.action, true);
+
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable) {
+          const percent = (event.loaded / event.total) * 100;
+          progressBar.style.width = percent.toFixed(1) + '%';
+        }
+      };
+
+      xhr.onload = () => {
+        uploadButton.disabled = false;
+        selectButton.disabled = false;
+        clearButton.disabled = false;
+        if (xhr.status >= 200 && xhr.status < 300) {
+          setStatus('ok', 'Upload succeeded: ' + (xhr.responseText || 'Server returned 2xx.'));
+        } else {
+          setStatus('err', 'Upload failed: HTTP ' + xhr.status);
+        }
+      };
+
+      xhr.onerror = () => {
+        uploadButton.disabled = false;
+        selectButton.disabled = false;
+        clearButton.disabled = false;
+        setStatus('err', 'Upload failed: could not reach backend (is /upload running?).');
+      };
+
+      xhr.send(formData);
+    });
+  </script>
+</body>
+</html>
+
